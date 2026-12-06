@@ -282,8 +282,21 @@ canvas.hand{cursor:pointer}
     }
     requestAnimationFrame(frame);
   }
+  let ultimoGerado=null,vigia=null;
+  async function buscaVisao(){
+    try{
+      const r=await fetch('visao.json',{cache:'no-store'});
+      if(!r.ok)throw 0;
+      const d=await r.json();
+      if(!Array.isArray(d.pastas))throw 0;
+      if(d.gerado_em!==ultimoGerado){ultimoGerado=d.gerado_em;monta(d);}
+    }catch(e){
+      if(vigia){clearInterval(vigia);vigia=null;}
+    }
+  }
   monta(EXEMPLO);
   requestAnimationFrame(frame);
+  buscaVisao().then(()=>{if(ultimoGerado)vigia=setInterval(buscaVisao,3000);});
 })();
 </script>
 </body>

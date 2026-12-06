@@ -23,6 +23,7 @@ Uso:
 """
 import argparse
 import os
+import shutil
 from pathlib import Path
 
 from deterministico import ingestao, cartelas, aplicar, visao
@@ -30,23 +31,59 @@ from deterministico.comum import pasta_trabalho
 from treino import propaga, avalia, calibra
 
 
-PAGINA_VISAO = "https://brisautomacao.github.io/brisar-organiza-fotos/orbitas.html"
+VISUAL = Path(__file__).resolve().parent / "visual" / "orbitas.html"
 
 
-def mostra_pagina(sem_pagina):
-    """Abre a página de órbitas da Brisar, onde a pessoa carrega o visao.json.
+def painel(trabalho, porta):
+    """Serve a pasta de trabalho em 127.0.0.1 e abre a página de órbitas, que se atualiza sozinha.
 
-    Não abre se --sem-pagina ou BRISAR_FOTOS_SEM_PAGINA estiverem definidos. O link
-    sempre sai no terminal, então ele funciona também sem navegador.
+    Fica no ar até Ctrl+C. O agente roda em segundo plano; a pessoa só vê as fotos
+    entrando nos planetas. Nada sai da máquina: o servidor só escuta no próprio computador.
     """
-    print(f"Página da visão: {PAGINA_VISAO}")
-    if sem_pagina or os.environ.get("BRISAR_FOTOS_SEM_PAGINA"):
-        return
+    import functools
+    import http.server
+    import threading
+    import webbrowser
+
+    trabalho = Path(trabalho)
+    trabalho.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(VISUAL, trabalho / "painel.html")
+    class Silencioso(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    handler = functools.partial(Silencioso, directory=str(trabalho))
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", porta), handler)
+    url = f"http://127.0.0.1:{srv.server_address[1]}/painel.html"
+    print(f"Painel: {url}  (Ctrl+C para parar)")
+    if not os.environ.get("BRISAR_FOTOS_SEM_NAVEGADOR"):
+        threading.Timer(0.5, lambda: webbrowser.open(url)).start()
     try:
-        import webbrowser
-        webbrowser.open(PAGINA_VISAO)
-    except Exception:
+        srv.serve_forever()
+    except KeyboardInterrupt:
         pass
+    finally:
+        srv.server_close()
+
+
+def rotula(trabalho, rotulos):
+    """Grava rótulos feitos pelo agente (origem llm). Nunca escreve origem humana
+    e nunca sobrescreve um rótulo humano que já existe."""
+    from deterministico.comum import le_csv, escreve_csv, le_classificacao, CAMPOS_CLASSIFICACAO
+    trabalho = Path(trabalho)
+    atuais = le_csv(trabalho / "classificacao.csv")
+    humanos = {str(l["id"]) for l in atuais if l.get("origem") == "humano"}
+    novas, puladas = [], []
+    for r in rotulos:
+        if str(r["id"]) in humanos:
+            puladas.append(str(r["id"]))
+            continue
+        novas.append({"id": r["id"], "pasta": str(r["pasta"]).strip(), "tags": r.get("tags", ""),
+                      "origem": "llm", "confianca": r.get("confianca", "1")})
+    trocados = {str(n["id"]) for n in novas}
+    mantidos = [l for l in atuais if str(l["id"]) not in trocados]
+    escreve_csv(trabalho / "classificacao.csv", CAMPOS_CLASSIFICACAO, mantidos + novas)
+    return len(novas), puladas
 
 
 def main():
@@ -79,7 +116,12 @@ def main():
     p.add_argument("--por-lugar", action="store_true")
     p = sub.add_parser("visao", help="(determinística) exporta visao.json para a página de visão")
     p.add_argument("pasta")
-    p.add_argument("--sem-pagina", action="store_true", help="não abre a página da Brisar no navegador")
+    p = sub.add_parser("rotular", help="(rótulos do agente) lê um JSON [{id, pasta, tags?}] e grava como origem llm")
+    p.add_argument("pasta")
+    p.add_argument("arquivo_json")
+    p = sub.add_parser("painel", help="(visão) serve a página de órbitas em 127.0.0.1 e abre no navegador")
+    p.add_argument("pasta")
+    p.add_argument("--porta", type=int, default=8765)
     p = sub.add_parser("pontuar", help="(sinais) nitidez, rosto e placa por modelo local; grava scores.csv")
     p.add_argument("pasta")
 
@@ -105,7 +147,14 @@ def main():
     elif a.etapa == "visao":
         caminho, _ = visao.exporta(trabalho)
         print(f"Visão gerada: {caminho}")
-        mostra_pagina(a.sem_pagina)
+    elif a.etapa == "painel":
+        painel(trabalho, a.porta)
+    elif a.etapa == "rotular":
+        import json
+        gravados, puladas = rotula(trabalho, json.loads(Path(a.arquivo_json).read_text(encoding="utf-8")))
+        print(f"{gravados} rótulos gravados como llm.")
+        if puladas:
+            print(f"{len(puladas)} ignorados (já têm rótulo humano).")
 
 
 if __name__ == "__main__":

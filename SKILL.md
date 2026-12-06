@@ -46,6 +46,32 @@ ingested without GPS.
   (step 2). Every other step runs locally. Never send original files or zips to any service.
 - Do not publish the view to a public address (for example, the brisar site) without an explicit yes.
 
+## Autonomous mode (the agent drives the whole flow)
+
+Use this when the person wants to watch their photos get organized, without doing the steps.
+
+1. **Ask once, before anything runs:** "Do you want me to label the photos myself? I will look at
+   small contact sheets of your photos, and they go to the model you are using now. Yes or no?"
+   - **Yes:** you label in step 4, and the photos are seen by the model.
+   - **No:** stop after the contact sheets and ask the person to label them.
+   Do not ask again. Do not label without this yes.
+2. **Ingest:** `$PY pipeline.py ingerir "FOLDER_OR_ZIP"`.
+3. **Contact sheets:** `$PY pipeline.py cartelas "FOLDER_OR_ZIP"`.
+4. **Label (only if the person said yes):** open each sheet in `organizar-fotos/cartelas/`, decide
+   a folder for each photo from the folder names the person agreed on, and write a JSON list
+   `[{"id": 1, "pasta": "Praia"}, ...]`. Then run `$PY pipeline.py rotular "FOLDER_OR_ZIP" labels.json`.
+   Labels from the agent are always `llm`. Never write a `humano` label.
+5. **Train:** `$PY pipeline.py treinar "FOLDER_OR_ZIP"`.
+6. **View:** `$PY pipeline.py visao "FOLDER_OR_ZIP"`, then start the live page in the background:
+   `$PY pipeline.py painel "FOLDER_OR_ZIP"`. It opens the page on `127.0.0.1` and refreshes it as the
+   view changes. Tell the person to look at the page.
+7. **Dry run:** `$PY pipeline.py aplicar "FOLDER_OR_ZIP" --simular`. Show the counts per folder.
+8. **Copy only after an explicit yes.** Never run `aplicar` without `--simular` on your own.
+   Never fill `pasta_correta` in `validacao.csv`.
+
+The page reads only files on this computer. The photos are not uploaded anywhere by these steps.
+Step 4 is the only one that sends photos (as contact sheets) to a model, and only after the yes.
+
 ## Quick start
 
 1. Ask where the photos are (see step 0). If `organizar-fotos/fotos.csv` already exists next to the
