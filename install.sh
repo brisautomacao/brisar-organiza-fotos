@@ -21,9 +21,7 @@ cd "$RAIZ/tools/organizar-fotos"
 .venv/bin/python -m pip install --quiet --upgrade pip
 .venv/bin/python -m pip install --quiet -r requirements.txt
 
-echo "2/3 Registrando a skill em ~/.claude/skills..."
-mkdir -p "$HOME/.claude/skills"
-ln -sfn "$RAIZ/.claude/skills/brisar-organiza-fotos" "$HOME/.claude/skills/brisar-organiza-fotos"
+echo "2/3 Instruções da skill: $RAIZ/SKILL.md (qualquer agente pode seguir este arquivo)"
 
 echo "3/3 Conferindo opcionais..."
 if ! command -v ffprobe >/dev/null 2>&1; then
@@ -32,8 +30,6 @@ fi
 
 cat <<MSG
 
-Pronto. A skill está em ~/.claude/skills/brisar-organiza-fotos.
-Para usar o servidor MCP (opcional), copie tools/organizar-fotos/mcp.json.example,
-troque os dois caminhos pelos seus e junte no seu arquivo de configuração MCP.
+Pronto. Para organizar, siga SKILL.md na raiz do repositório.
 Para testar a pipeline sem fotos reais: cd tools/organizar-fotos && .venv/bin/python -m pytest tests -q
 MSG

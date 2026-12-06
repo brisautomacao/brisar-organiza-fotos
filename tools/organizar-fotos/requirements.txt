@@ -2,8 +2,6 @@
 pillow>=10
 pillow-heif>=0.16
 
-# MCP server (mcp_server.py). Pinned to 1.x: the 2.x API renamed FastMCP.
-mcp>=1.2,<2
 
 # Optional: city names offline (ingestion works without it)
 reverse_geocoder>=1.5

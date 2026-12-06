@@ -50,7 +50,7 @@ ingested without GPS.
 
 1. Ask where the photos are (see step 0). If `organizar-fotos/fotos.csv` already exists next to the
    photos, the folder was started before: continue from the first step still missing. Otherwise run
-   `ingerir`. (The MCP `status` tool reports this too, if the server is connected.)
+   `ingerir`.
 2. Draw the contact sheets, have the user (or, if they asked for it, the LLM layer) label them.
 3. Train, validate with the user, and evaluate.
 4. Dry run the copy, show the counts, and copy only after the user says yes.
@@ -153,7 +153,7 @@ do not fork the page into another design.
 
 Then show the view, using the first option the client supports:
 
-1. **Artifact or widget.** If the client renders artifacts (Claude.ai, the Claude desktop app),
+1. **Artifact or widget.** If the agent can show rendered HTML (for example a chat app with an artifact pane),
    publish or render `visual/orbitas.html` (in the repo) inline. Artifacts are private by default;
    do not change sharing without asking. The page starts with sample data: tell the user to click
    "Carregar visao.json" and pick `organizar-fotos/visao.json`. The page cannot read local files by
@@ -166,25 +166,6 @@ Then show the view, using the first option the client supports:
 
 The view shows only what `visao.json` contains. Suggestions appear as automatic only after
 `avaliar` releases them; before that they are not in the export.
-
-## MCP server
-
-If the `organizar-fotos` MCP server is registered in the client, prefer its tools. They run the
-same stages with the same rules:
-
-| Tool | Stage | Notes |
-|---|---|---|
-| `status` | read | counts, labels by origin, release state, samples waiting for a human |
-| `ingerir` | step 1 | folder or zip |
-| `cartelas_gerar` | step 2 | contact sheets |
-| `rotular` | step 3 | `origem` must be `llm`, or `humano` only when the user dictated it |
-| `treinar` | step 4 | propagation and validation sample |
-| `avaliar` | step 5 | reads the filled sample |
-| `aplicar_organizacao` | step 6 | dry run unless `confirmar=true` |
-| `visao_gerar` | view | writes `organizar-fotos/visao.json` for the orbit view |
-| `pontuar` | signals | optional; sharpness, face and plate into `scores.csv`; needs the local models |
-
-Setup for the MCP server is in `tools/organizar-fotos/README.md`.
 
 ## Optional signals (scores)
 

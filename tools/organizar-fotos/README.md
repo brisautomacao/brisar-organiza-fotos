@@ -126,34 +126,9 @@ $PY -m pip install -r requirements-dev.txt
 $PY -m pytest tests -q
 ```
 
-### MCP server
-
-`mcp_server.py` exposes the stages as MCP tools, so an agent can drive the same layers:
-
-| Tool | Stage | Notes |
-|---|---|---|
-| `status` | read | counts, labels by origin, release state, samples waiting for a human |
-| `ingerir` | deterministic | reads the folder, writes `fotos.csv` |
-| `cartelas_gerar` | deterministic | draws the contact sheets |
-| `rotular` | labels | writes labels; `origem` must be `llm`, or `humano` only when a human dictated it |
-| `treinar` | training | propagates and builds the validation sample |
-| `avaliar` | training | reads the filled sample, recomputes release state |
-| `aplicar_organizacao` | deterministic | dry run unless `confirmar=true` |
-| `visao_gerar` | deterministic | writes `visao.json`, the data behind `visual/orbitas.html` |
-| `pontuar` | scores | sharpness, face and plate per photo into `scores.csv`; resumable; needs the models |
-
-Rules enforced by the server and by the skill: originals are never touched, the copy step is a dry
-run by default, and the server never fills in a validation row or a human label on its own.
-
-To register it in a client, copy `mcp.json.example`, replace the two placeholder paths, and merge
-it into the client's MCP configuration. It is not enabled for the repository by default.
-
-Note for the MCP client: the server writes protocol messages on stdout only. Pipeline output goes
-to stderr. Do not add `print` calls that write to stdout in the server module.
-
 ### Skill
 
-`.claude/skills/brisar-organiza-fotos/SKILL.md` drives the flow in the order above and stops at
+`SKILL.md` (repository root) drives the flow in the order above and stops at
 every human decision: which folder, who labels, validation, and the final copy.
 
 ## Decisions worth noting
@@ -167,7 +142,6 @@ every human decision: which folder, who labels, validation, and the final copy.
   the group's anchor point, using the photo's GPS.
 - **Near duplicates** use a 64-bit difference hash within a 15-minute window. Exact duplicates use
   SHA-1.
-- **Stdout is protocol.** The MCP server keeps pipeline output off stdout so the stream stays valid.
 - **A close-up is a face covering more than 7% of the photo's area.** This is the drone's rule
   (`classifica_midia.py`) and it sets the "retrato" situation. The drone's other rule, the longest
   side over 7%, fires far more often; it is kept only as the `maior_rosto` column.
@@ -191,7 +165,7 @@ every human decision: which folder, who labels, validation, and the final copy.
    adopting it.
 3. Run the validation loop on a real library end to end and record its accuracy in
    `metricas.csv`.
-4. Decide where the pipeline runs long-term, and register the MCP server there.
+4. Decide where the pipeline runs long-term.
 
 ## History
 
