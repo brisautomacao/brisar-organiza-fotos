@@ -56,15 +56,18 @@ Use this when the person wants to watch their photos get organized, without doin
    - **No:** stop after the contact sheets and ask the person to label them.
    Do not ask again. Do not label without this yes.
 2. **Ingest:** `$PY pipeline.py ingerir "FOLDER_OR_ZIP"`.
-3. **Contact sheets:** `$PY pipeline.py cartelas "FOLDER_OR_ZIP"`.
+3. **Contact sheets:** `$PY pipeline.py cartelas "FOLDER_OR_ZIP"`. Then open the live page right
+   away (`$PY pipeline.py visao "FOLDER_OR_ZIP"` and `$PY pipeline.py painel "FOLDER_OR_ZIP"`), so
+   the person sees the photos fill the folders as the labels come in.
 4. **Label (only if the person said yes):** open each sheet in `organizar-fotos/cartelas/`, decide
    a folder for each photo from the folder names the person agreed on, and write a JSON list
    `[{"id": 1, "pasta": "Praia"}, ...]`. Then run `$PY pipeline.py rotular "FOLDER_OR_ZIP" labels.json`.
    Labels from the agent are always `llm`. Never write a `humano` label.
-5. **Train:** `$PY pipeline.py treinar "FOLDER_OR_ZIP"`.
-6. **View:** `$PY pipeline.py visao "FOLDER_OR_ZIP"`, then start the live page in the background:
-   `$PY pipeline.py painel "FOLDER_OR_ZIP"`. It opens the page on `127.0.0.1` and refreshes it as the
-   view changes. Tell the person to look at the page.
+   `rotular` refreshes `visao.json` by itself, so the page updates after each batch of labels.
+5. **Train:** `$PY pipeline.py treinar "FOLDER_OR_ZIP"`. It also refreshes the view.
+6. **Check the view:** tell the person to look at the page, and say how many photos are in each
+   folder now and how many are still waiting. Repeat steps 4 and 5 in batches while the person
+   wants to keep going.
 7. **Dry run:** `$PY pipeline.py aplicar "FOLDER_OR_ZIP" --simular`. Show the counts per folder.
 8. **Copy only after an explicit yes.** Never run `aplicar` without `--simular` on your own.
    Never fill `pasta_correta` in `validacao.csv`.

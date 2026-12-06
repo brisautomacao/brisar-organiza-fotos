@@ -66,6 +66,14 @@ def painel(trabalho, porta):
         srv.server_close()
 
 
+def atualiza_visao(trabalho):
+    """Regenera visao.json. Chamada depois de cada etapa que muda o que a página mostra
+    (rotular, treinar, avaliar), para o painel ao vivo acompanhar a classificação."""
+    caminho, dados = visao.exporta(trabalho)
+    print(f"Visão atualizada: {dados['total']} fotos em {len(dados['pastas'])} pastas ({caminho})")
+    return dados
+
+
 def rotula(trabalho, rotulos):
     """Grava rótulos feitos pelo agente (origem llm). Nunca escreve origem humana
     e nunca sobrescreve um rótulo humano que já existe."""
@@ -135,8 +143,10 @@ def main():
         cartelas.monta(origem)
     elif a.etapa == "treinar":
         propaga.propaga(trabalho)
+        atualiza_visao(trabalho)
     elif a.etapa == "avaliar":
         avalia.avalia(trabalho)
+        atualiza_visao(trabalho)
     elif a.etapa == "calibrar":
         calibra.calibra(trabalho, meta=a.meta)
     elif a.etapa == "aplicar":
@@ -155,6 +165,7 @@ def main():
         print(f"{gravados} rótulos gravados como llm.")
         if puladas:
             print(f"{len(puladas)} ignorados (já têm rótulo humano).")
+        atualiza_visao(trabalho)
 
 
 if __name__ == "__main__":

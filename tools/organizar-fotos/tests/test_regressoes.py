@@ -126,3 +126,18 @@ def test_visao_exporta_so_o_que_o_aplicar_copiaria(tmp_path):
     assert dados["total"] == 3
     assert dados["sugestoes_liberadas"] is False
     assert caminho.exists()
+
+
+def test_atualiza_visao_regenera_o_json_para_o_painel(tmp_path, capsys):
+    import pipeline
+
+    trabalho = _trabalho(tmp_path)
+    escreve_csv(trabalho / "fotos.csv",
+                ["id", "arquivo", "data", "tipo", "duplicada_de", "parecida_com", "grupo", "cidade", "pais"],
+                [{"id": "1", "arquivo": "a.jpg", "data": "2026-04-28 10:00:00", "tipo": "foto", "grupo": "", "cidade": "", "pais": ""}])
+    assert not (trabalho / "visao.json").exists()
+
+    pipeline.atualiza_visao(trabalho)
+
+    assert (trabalho / "visao.json").exists()
+    assert "Visão atualizada: 1 fotos" in capsys.readouterr().out
