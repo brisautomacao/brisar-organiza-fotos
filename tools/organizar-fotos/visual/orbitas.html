@@ -31,6 +31,7 @@ canvas.hand{cursor:pointer}
 .row{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
 .row span:last-child{color:#A9B4C7;white-space:nowrap}
 .nota{font-size:11px;color:#7d86a0;margin-top:14px;line-height:1.4}
+.marca{position:absolute;left:0;right:0;bottom:44px;text-align:center;font-size:11px;letter-spacing:.06em;color:rgba(238,238,238,.4);pointer-events:none}
 </style>
 </head>
 <body>
@@ -41,6 +42,7 @@ canvas.hand{cursor:pointer}
     <div class="pill" id="pill"><b>0</b> de 0</div>
   </div>
   <canvas id="c"></canvas>
+  <div class="marca">@brisar.ai</div>
   <div class="drawer" id="drawer">
     <div class="t"><span id="dt"></span><button class="x" id="dx">fechar</button></div>
     <h4>Países e cidades</h4>

@@ -147,6 +147,10 @@ $PY pipeline.py visao "FOLDER_OR_ZIP"
 
 This writes `organizar-fotos/visao.json`, with the same folder plan that `aplicar` would copy.
 
+The view is the Brisar page (`visual/orbitas.html`, the same page the Brisar site serves at
+`/fotos/organizar`). It carries the `@brisar.ai` watermark. Do not remove or hide the watermark, and
+do not fork the page into another design.
+
 Then show the view, using the first option the client supports:
 
 1. **Artifact or widget.** If the client renders artifacts (Claude.ai, the Claude desktop app),
