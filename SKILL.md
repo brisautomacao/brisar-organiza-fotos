@@ -118,6 +118,17 @@ photos still need a label. Ask who labels them: the user, looking at the sheets,
 `id,pasta,tags,origem,confianca`. Use the folder names the user chose. Do not invent folders.
 Automation never overwrites a `humano` row.
 
+The easiest way for the person to label is the quiz page. It shows a thumbnail of each photo. The
+person taps a folder button (or creates a new folder with one tap) and then taps the photos of that
+folder; each photo is saved at once as `humano`, and the view refreshes:
+
+```bash
+$PY pipeline.py quiz "FOLDER_OR_ZIP"
+```
+
+Tell the person the page is open (it runs on `127.0.0.1` and is served until they stop it with
+Ctrl+C). Labels typed there are the person's own, so `origem=humano` is correct for them.
+
 **4. Train (training).**
 
 ```bash

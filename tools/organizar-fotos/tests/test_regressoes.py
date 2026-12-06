@@ -141,3 +141,41 @@ def test_atualiza_visao_regenera_o_json_para_o_painel(tmp_path, capsys):
 
     assert (trabalho / "visao.json").exists()
     assert "Visão atualizada: 1 fotos" in capsys.readouterr().out
+
+
+def test_rotulo_humano_da_pagina_troca_o_anterior_e_nao_some(tmp_path):
+    import pipeline
+
+    trabalho = _trabalho(tmp_path)
+    escreve_csv(trabalho / "fotos.csv",
+                ["id", "arquivo", "data", "tipo", "duplicada_de", "parecida_com", "grupo", "cidade", "pais"],
+                [{"id": "1", "arquivo": "a.jpg", "data": "2026-04-28 10:00:00", "tipo": "foto", "grupo": "", "cidade": "", "pais": ""},
+                 {"id": "2", "arquivo": "b.jpg", "data": "2026-04-28 11:00:00", "tipo": "foto", "grupo": "", "cidade": "", "pais": ""}])
+    escreve_csv(trabalho / "classificacao.csv", CAMPOS_CLASSIFICACAO,
+                [{"id": "1", "pasta": "Errada", "tags": "", "origem": "llm", "confianca": "1"}])
+
+    pipeline.salva_rotulos(trabalho, [{"id": 1, "pasta": "Praia"}, {"id": 2, "pasta": "Comida"}])
+
+    por_id = {str(l["id"]): l for l in le_csv(trabalho / "classificacao.csv")}
+    assert por_id["1"]["pasta"] == "Praia" and por_id["1"]["origem"] == "humano"
+    assert por_id["2"]["pasta"] == "Comida" and por_id["2"]["origem"] == "humano"
+
+    lista = pipeline.fotos_json(trabalho)
+    assert {f["id"]: f["pasta"] for f in lista["fotos"]} == {1: "Praia", 2: "Comida"}
+    assert lista["pastas"] == ["Comida", "Praia"]
+
+
+def test_llm_nao_troca_rotulo_humano(tmp_path):
+    import pipeline
+
+    trabalho = _trabalho(tmp_path)
+    escreve_csv(trabalho / "fotos.csv",
+                ["id", "arquivo", "data", "tipo", "duplicada_de", "parecida_com", "grupo", "cidade", "pais"],
+                [{"id": "1", "arquivo": "a.jpg", "data": "2026-04-28 10:00:00", "tipo": "foto", "grupo": "", "cidade": "", "pais": ""}])
+    escreve_csv(trabalho / "classificacao.csv", CAMPOS_CLASSIFICACAO,
+                [{"id": "1", "pasta": "Minha", "tags": "", "origem": "humano", "confianca": "1"}])
+
+    gravados, puladas = pipeline.rotula(trabalho, [{"id": 1, "pasta": "Outra"}])
+
+    assert gravados == 0 and puladas == ["1"]
+    assert le_csv(trabalho / "classificacao.csv")[0]["pasta"] == "Minha"

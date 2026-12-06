@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brisar: rotular fotos</title>
+<style>
+  :root{--fundo:#0B0C1A;--painel:#0F1023;--borda:#2B2E57;--texto:#EEEEEE;--suave:#A9B4C7;--rosa:#D470A2;--roxo:#B86BB5;--azul:#5B9BD5}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fundo);color:var(--texto);font-family:Inter,system-ui,-apple-system,sans-serif;min-height:100vh;padding-bottom:24px}
+  header{position:sticky;top:0;z-index:2;background:var(--painel);border-bottom:1px solid var(--borda);padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+  .topo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  h1{font-size:16px;margin:0;font-weight:600}
+  .resumo{font-size:13px;color:var(--suave)}
+  .pastas{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .pasta{background:transparent;color:var(--texto);border:1px solid var(--borda);border-radius:999px;padding:10px 16px;font-size:15px;cursor:pointer;min-height:44px}
+  .pasta:hover{border-color:var(--azul)}
+  .pasta.ativa{background:linear-gradient(90deg,var(--rosa),var(--roxo),var(--azul));border-color:transparent;font-weight:600}
+  .nova{display:flex;gap:6px}
+  .nova input{background:#05060f;color:var(--texto);border:1px solid var(--borda);border-radius:999px;padding:10px 14px;font-size:15px;min-height:44px;width:180px}
+  .nova button{background:var(--texto);color:var(--fundo);border:0;border-radius:999px;padding:10px 16px;font-size:15px;font-weight:600;cursor:pointer;min-height:44px}
+  .dica{font-size:13px;color:var(--suave)}
+  .filtros button{background:transparent;color:var(--suave);border:1px solid var(--borda);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;min-height:40px;margin-right:6px}
+  .filtros button.on{color:var(--texto);border-color:var(--azul)}
+  main{padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+  .cartao{background:var(--painel);border:2px solid var(--borda);border-radius:12px;overflow:hidden;cursor:pointer;position:relative;text-align:left;color:inherit;padding:0;font:inherit}
+  .cartao:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
+  .cartao.pronta{cursor:copy}
+  .cartao.salva{border-color:var(--azul)}
+  .cartao img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#05060f}
+  .etiqueta{padding:10px 12px;font-size:14px;display:flex;justify-content:space-between;gap:8px;color:var(--suave)}
+  .etiqueta strong{color:var(--texto)}
+  .estado{position:absolute;top:8px;right:8px;background:rgba(5,6,15,.8);border-radius:999px;padding:4px 10px;font-size:12px;color:var(--suave);display:none}
+  .cartao.salva .estado{display:block;color:var(--azul)}
+  .cartao.erro{border-color:var(--rosa)}
+  .vazio{grid-column:1/-1;text-align:center;color:var(--suave);padding:40px}
+  .rodape{position:fixed;bottom:0;left:0;right:0;background:var(--painel);border-top:1px solid var(--borda);padding:10px 16px;font-size:13px;color:var(--suave);text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="topo">
+    <div>
+      <h1>Rotular fotos</h1>
+      <div class="resumo" id="resumo">Carregando...</div>
+    </div>
+    <div class="filtros">
+      <button type="button" data-f="sem" class="on">Sem pasta</button>
+      <button type="button" data-f="todas">Todas</button>
+    </div>
+  </div>
+  <div class="pastas" id="pastas"></div>
+  <div class="dica" id="dica">1. Toque numa pasta. 2. Toque nas fotos dela. Toque de novo na pasta para parar.</div>
+</header>
+<main id="grade"></main>
+<div class="rodape">Cada foto é salva na hora, como sua escolha. Para trocar, toque na foto de novo com outra pasta ativa.</div>
+
+<script>
+(function(){
+  const grade=document.getElementById('grade');
+  const resumo=document.getElementById('resumo');
+  const barra=document.getElementById('pastas');
+  const dica=document.getElementById('dica');
+  let fotos=[];
+  let pastas=[];
+  let ativa=null;
+  let filtro='sem';
+
+  function escapa(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+  function atualizaResumo(){
+    const com=fotos.filter(f=>f.pasta).length;
+    resumo.textContent=com+' de '+fotos.length+' fotos com pasta';
+  }
+
+  function desenhaPastas(){
+    const botoes=pastas.map(p=>'<button type="button" class="pasta'+(ativa===p?' ativa':'')+'" data-pasta="'+escapa(p)+'" aria-pressed="'+(ativa===p)+'">'+escapa(p)+'</button>').join('');
+    barra.innerHTML=botoes+
+      '<form class="nova" id="novaForm"><input id="novaPasta" type="text" placeholder="Nova pasta" aria-label="Nome de uma pasta nova" maxlength="60"><button type="submit">Criar</button></form>';
+  }
+
+  function visiveis(){
+    return fotos.filter(f=>filtro==='todas'||!f.pasta);
+  }
+
+  function desenhaFotos(){
+    const lista=visiveis();
+    if(!lista.length){
+      grade.innerHTML='<div class="vazio">'+(filtro==='sem'?'Todas as fotos já têm pasta. Veja em "Todas" para trocar alguma.':'Nenhuma foto.')+'</div>';
+      return;
+    }
+    grade.innerHTML=lista.map(f=>`
+      <button type="button" class="cartao${ativa?' pronta':''}${f.pasta?' salva':''}" data-id="${f.id}" aria-label="Foto ${f.id}${f.pasta?', pasta '+escapa(f.pasta):', sem pasta'}">
+        <img loading="lazy" src="miniaturas/${f.id}.jpg" alt="">
+        <span class="estado">salva</span>
+        <div class="etiqueta"><span>#${f.id} · ${escapa(f.data||'')}</span><strong>${f.pasta?escapa(f.pasta):'sem pasta'}</strong></div>
+      </button>`).join('');
+  }
+
+  function desenha(){
+    desenhaPastas();
+    desenhaFotos();
+    atualizaResumo();
+    dica.textContent=ativa
+      ? 'Pasta ativa: '+ativa+'. Toque nas fotos dela. Toque de novo na pasta para parar.'
+      : '1. Toque numa pasta. 2. Toque nas fotos dela. Toque de novo na pasta para parar.';
+  }
+
+  async function carrega(){
+    try{
+      const r=await fetch('/api/fotos',{cache:'no-store'});
+      if(!r.ok)throw new Error('servidor '+r.status);
+      const d=await r.json();
+      fotos=d.fotos;
+      pastas=d.pastas;
+      desenha();
+    }catch(e){
+      resumo.textContent='Não consegui carregar as fotos: '+e.message;
+    }
+  }
+
+  async function salva(id,cartao){
+    cartao.classList.remove('erro');
+    try{
+      const r=await fetch('/api/rotular',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([{id:Number(id),pasta:ativa}])});
+      const d=await r.json();
+      if(!r.ok)throw new Error(d.erro||('servidor '+r.status));
+      const f=fotos.find(x=>x.id===Number(id));
+      if(f){f.pasta=ativa;f.origem='humano';}
+      if(!pastas.includes(ativa)){pastas.push(ativa);pastas.sort();}
+      desenha();
+    }catch(e){
+      cartao.classList.add('erro');
+      dica.textContent='Não salvou a foto '+id+': '+e.message;
+    }
+  }
+
+  barra.addEventListener('click',ev=>{
+    const b=ev.target.closest('.pasta');
+    if(!b)return;
+    const nome=b.dataset.pasta;
+    ativa=(ativa===nome)?null:nome;
+    desenha();
+  });
+
+  barra.addEventListener('submit',ev=>{
+    ev.preventDefault();
+    const campo=document.getElementById('novaPasta');
+    const nome=campo.value.trim();
+    if(!nome)return;
+    if(!pastas.includes(nome)){pastas.push(nome);pastas.sort();}
+    ativa=nome;
+    desenha();
+  });
+
+  grade.addEventListener('click',ev=>{
+    const c=ev.target.closest('.cartao');
+    if(!c)return;
+    if(!ativa){
+      dica.textContent='Escolha uma pasta primeiro.';
+      return;
+    }
+    salva(c.dataset.id,c);
+  });
+
+  document.querySelectorAll('.filtros button').forEach(b=>b.addEventListener('click',()=>{
+    filtro=b.dataset.f;
+    document.querySelectorAll('.filtros button').forEach(x=>x.classList.toggle('on',x===b));
+    desenhaFotos();
+  }));
+
+  carrega();
+})();
+</script>
+</body>
+</html>
