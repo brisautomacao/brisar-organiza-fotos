@@ -31,6 +31,10 @@ canvas.hand{cursor:pointer}
 .row{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
 .row span:last-child{color:#A9B4C7;white-space:nowrap}
 .nota{font-size:11px;color:#7d86a0;margin-top:14px;line-height:1.4}
+.bt{font-size:12px;color:#EEEEEE;background:linear-gradient(90deg,#D470A2,#B86BB5,#5B9BD5);border:0;border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:600}
+#consent{width:380px;right:auto;left:50%;transform:translate(-50%,-50%);top:50%;bottom:auto;display:none;z-index:3}
+#consent.on{display:block;transform:translate(-50%,-50%)}
+#consent p{font-size:13px;line-height:1.6;color:#A9B4C7;margin:10px 0 14px}
 .marca{position:absolute;left:0;right:0;bottom:44px;text-align:center;font-size:11px;letter-spacing:.06em;color:rgba(238,238,238,.4);pointer-events:none}
 </style>
 </head>
@@ -43,6 +47,11 @@ canvas.hand{cursor:pointer}
   </div>
   <canvas id="c"></canvas>
   <div class="marca">@brisar.ai</div>
+  <div class="drawer" id="consent">
+    <div class="t"><span>Antes de enviar suas fotos</span></div>
+    <p>Ao enviar suas fotos para organizar, você autoriza o @brisar.ai a guardar as fotos que aprovar nesta tela. Essas fotos ficam em um armazenamento na internet que pode ser acessado por link: quem tiver o endereço exato de uma foto consegue abri-la. Os endereços são longos e difíceis de adivinhar, mas não exigem senha. Ao continuar, você confirma que tem direito a essas fotos e que as pessoas que aparecem nelas concordam com o envio.</p>
+    <div class="botoes"><button class="up" id="btnNao">Agora não</button><button class="bt" id="btnAceitar">Aceitar e continuar</button></div>
+  </div>
   <div class="drawer" id="drawer">
     <div class="t"><span id="dt"></span><button class="x" id="dx">fechar</button></div>
     <h4>Países e cidades</h4>
@@ -56,6 +65,8 @@ canvas.hand{cursor:pointer}
     <div class="botoes">
       <label class="up">Carregar visao.json<input type="file" id="json" accept=".json,application/json"></label>
       <label class="up">Usar minhas fotos como miniaturas<input type="file" id="arq" accept="image/*" multiple></label>
+      <button class="bt" id="btnZip" style="display:none">Enviar zip da pasta</button>
+      <input type="file" id="zipin" accept=".zip,application/zip" style="display:none">
     </div>
   </div>
 </div>
@@ -294,6 +305,71 @@ canvas.hand{cursor:pointer}
       if(vigia){clearInterval(vigia);vigia=null;}
     }
   }
+  const SERVIDOR=location.pathname.startsWith('/fotos/organizar');
+  const btnZip=document.getElementById('btnZip'),zipin=document.getElementById('zipin');
+  const consent=document.getElementById('consent'),btnAceitar=document.getElementById('btnAceitar'),btnNao=document.getElementById('btnNao');
+  async function api(caminho,opcoes){
+    const r=await fetch(caminho,Object.assign({credentials:'same-origin'},opcoes||{}));
+    if(r.status===401)throw {login:true};
+    if(!r.ok){let t='';try{t=(await r.json()).detail}catch(e){}throw {msg:t||('erro '+r.status)};}
+    return r.json();
+  }
+  function fala(t){fonte.textContent=t;}
+  function pedeConsentimento(){
+    return new Promise((ok,nok)=>{
+      consent.classList.add('on');
+      btnAceitar.onclick=async()=>{
+        try{
+          await api('/api/fotos/consentimento',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({versao:'2'})});
+          consent.classList.remove('on');ok();
+        }catch(e){nok(e);}
+      };
+      btnNao.onclick=()=>{consent.classList.remove('on');nok({cancelado:true});};
+    });
+  }
+  function envia(url,arquivo,tipo){
+    return new Promise((ok,nok)=>{
+      const x=new XMLHttpRequest();
+      x.open('PUT',url);
+      x.setRequestHeader('Content-Type',tipo);
+      x.upload.onprogress=e=>{if(e.lengthComputable)fala('Enviando… '+Math.round(100*e.loaded/e.total)+'%');};
+      x.onload=()=>(x.status>=200&&x.status<300)?ok():nok({msg:'o envio falhou ('+x.status+')'});
+      x.onerror=()=>nok({msg:'falha de rede no envio'});
+      x.send(arquivo);
+    });
+  }
+  async function acompanha(id){
+    for(let i=0;i<900;i++){
+      await new Promise(r=>setTimeout(r,2000));
+      const e=await api('/api/fotos/lotes/'+id);
+      if(e.status==='pronto'){monta(e.catalogo);fala('Pronto. Suas fotos estão organizadas.');return;}
+      if(e.status==='erro'){fala('Não consegui processar: '+(e.erro||'erro desconhecido'));return;}
+      fala('Processando as fotos…');
+    }
+  }
+  async function enviaZip(arquivo){
+    try{
+      fala('Conferindo sua conta…');
+      const st=await api('/api/fotos/consentimento');
+      if(!st.aceito)await pedeConsentimento();
+      fala('Abrindo o envio…');
+      const lote=await api('/api/fotos/lotes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tamanho:arquivo.size})});
+      await envia(lote.url_envio,arquivo,lote.content_type);
+      fala('Processando as fotos…');
+      await api('/api/fotos/lotes/'+lote.id+'/processar',{method:'POST'});
+      acompanha(lote.id);
+    }catch(e){
+      if(e&&e.login)fala('Entre na sua conta Brisar e volte aqui para enviar.');
+      else if(e&&e.cancelado)fala('Envio cancelado.');
+      else fala((e&&e.msg)||'Não consegui enviar. Tente de novo.');
+    }
+  }
+  if(SERVIDOR){
+    btnZip.style.display='inline-block';
+    btnZip.addEventListener('click',()=>zipin.click());
+    zipin.addEventListener('change',()=>{const f=zipin.files[0];zipin.value='';if(f)enviaZip(f);});
+  }
+
   monta(EXEMPLO);
   requestAnimationFrame(frame);
   buscaVisao().then(()=>{if(ultimoGerado)vigia=setInterval(buscaVisao,3000);});
