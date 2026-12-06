@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "organizar-fotos": {
+      "command": "/ABSOLUTE/PATH/TO/.venv/bin/python",
+      "args": ["tools/organizar-fotos/mcp_server.py"],
+      "cwd": "/ABSOLUTE/PATH/TO/brisar"
+    }
+  }
+}

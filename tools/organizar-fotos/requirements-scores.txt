@@ -1,0 +1,4 @@
+# Scores layer (scores/sinais.py): local ONNX models, needs the two model files
+# in scores/modelos/ (or BRISAR_MODELOS_DIR). Not needed for the other stages.
+onnxruntime>=1.18
+numpy>=1.26
