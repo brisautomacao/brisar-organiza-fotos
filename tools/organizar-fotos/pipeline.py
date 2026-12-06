@@ -22,11 +22,31 @@ Uso:
   python pipeline.py pontuar "CAMINHO/DA/PASTA"
 """
 import argparse
+import os
 from pathlib import Path
 
 from deterministico import ingestao, cartelas, aplicar, visao
 from deterministico.comum import pasta_trabalho
 from treino import propaga, avalia, calibra
+
+
+PAGINA_VISAO = "https://brisautomacao.github.io/brisar-organiza-fotos/orbitas.html"
+
+
+def mostra_pagina(sem_pagina):
+    """Abre a página de órbitas da Brisar, onde a pessoa carrega o visao.json.
+
+    Não abre se --sem-pagina ou BRISAR_FOTOS_SEM_PAGINA estiverem definidos. O link
+    sempre sai no terminal, então ele funciona também sem navegador.
+    """
+    print(f"Página da visão: {PAGINA_VISAO}")
+    if sem_pagina or os.environ.get("BRISAR_FOTOS_SEM_PAGINA"):
+        return
+    try:
+        import webbrowser
+        webbrowser.open(PAGINA_VISAO)
+    except Exception:
+        pass
 
 
 def main():
@@ -59,6 +79,7 @@ def main():
     p.add_argument("--por-lugar", action="store_true")
     p = sub.add_parser("visao", help="(determinística) exporta visao.json para a página de visão")
     p.add_argument("pasta")
+    p.add_argument("--sem-pagina", action="store_true", help="não abre a página da Brisar no navegador")
     p = sub.add_parser("pontuar", help="(sinais) nitidez, rosto e placa por modelo local; grava scores.csv")
     p.add_argument("pasta")
 
@@ -84,6 +105,7 @@ def main():
     elif a.etapa == "visao":
         caminho, _ = visao.exporta(trabalho)
         print(f"Visão gerada: {caminho}")
+        mostra_pagina(a.sem_pagina)
 
 
 if __name__ == "__main__":
