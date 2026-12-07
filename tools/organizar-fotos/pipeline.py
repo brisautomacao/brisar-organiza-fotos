@@ -7,6 +7,7 @@ Ponto de entrada. Cada etapa diz no nome de qual camada ela é.
   avaliar    treino           confere a amostra preenchida e decide se as sugestões são liberadas
   aplicar    deterministico   copia as fotos para "Fotos organizadas" (nunca mexe nas originais)
   visao      deterministico   exporta visao.json, o retrato que a página de visão lê
+  catalogo   deterministico   exporta catalogo.json, o mapa da coleção que a IA da pessoa lê
   pontuar    sinais           nitidez, rosto e placa por modelo local (ONNX); grava scores.csv
 
 Só a camada llm/ usa modelo de linguagem, e ela não tem etapa nesta lista: escreve
@@ -19,6 +20,7 @@ Uso:
   python pipeline.py avaliar "CAMINHO/DA/PASTA"
   python pipeline.py aplicar "CAMINHO/DA/PASTA" [--simular] [--por-ano] [--por-mes] [--por-lugar]
   python pipeline.py visao "CAMINHO/DA/PASTA"
+  python pipeline.py catalogo "CAMINHO/DA/PASTA"
   python pipeline.py pontuar "CAMINHO/DA/PASTA"
   python pipeline.py quiz "CAMINHO/DA/PASTA"          (página para rotular pelas miniaturas)
   python pipeline.py painel "CAMINHO/DA/PASTA"        (página de órbitas ao vivo)
@@ -28,7 +30,7 @@ import os
 import shutil
 from pathlib import Path
 
-from deterministico import ingestao, cartelas, aplicar, visao
+from deterministico import ingestao, cartelas, aplicar, visao, catalogo
 from deterministico.comum import pasta_trabalho
 from treino import propaga, avalia, calibra
 
@@ -180,7 +182,9 @@ def atualiza_visao(trabalho):
     """Regenera visao.json. Chamada depois de cada etapa que muda o que a página mostra
     (rotular, treinar, avaliar), para o painel ao vivo acompanhar a classificação."""
     caminho, dados = visao.exporta(trabalho)
-    print(f"Visão atualizada: {dados['total']} fotos em {len(dados['pastas'])} pastas ({caminho})")
+    c_caminho, c_dados = catalogo.exporta(trabalho)
+    print(f"Visão atualizada: {dados['total']} fotos em {len(dados['pastas'])} pastas ({caminho}); "
+          f"catálogo com {c_dados['total']} itens ({c_caminho})")
     return dados
 
 
@@ -235,6 +239,8 @@ def main():
     p.add_argument("--por-lugar", action="store_true")
     p = sub.add_parser("visao", help="(determinística) exporta visao.json para a página de visão")
     p.add_argument("pasta")
+    p = sub.add_parser("catalogo", help="(determinística) exporta catalogo.json, o mapa que a IA da pessoa lê")
+    p.add_argument("pasta")
     p = sub.add_parser("rotular", help="(rótulos do agente) lê um JSON [{id, pasta, tags?}] e grava como origem llm")
     p.add_argument("pasta")
     p.add_argument("arquivo_json")
@@ -271,6 +277,9 @@ def main():
     elif a.etapa == "visao":
         caminho, _ = visao.exporta(trabalho)
         print(f"Visão gerada: {caminho}")
+    elif a.etapa == "catalogo":
+        caminho, dados = catalogo.exporta(trabalho, origem)
+        print(f"Catálogo gerado: {dados['total']} itens em {len(dados['pastas'])} pastas ({caminho})")
     elif a.etapa == "painel":
         painel(trabalho, a.porta)
     elif a.etapa == "quiz":
