@@ -71,6 +71,7 @@ Use this when the person wants to watch their photos get organized, without doin
 7. **Dry run:** `$PY pipeline.py aplicar "FOLDER_OR_ZIP" --simular`. Show the counts per folder.
 8. **Copy only after an explicit yes.** Never run `aplicar` without `--simular` on your own.
    Never fill `pasta_correta` in `validacao.csv`.
+   If the person prefers not to copy anything, offer the catalog instead (see "The catalog").
 
 The page reads only files on this computer. The photos are not uploaded anywhere by these steps.
 Step 4 is the only one that sends photos (as contact sheets) to a model, and only after the yes.
@@ -173,8 +174,26 @@ $PY pipeline.py aplicar "FOLDER_OR_ZIP"
 
 Options: `--por-ano`, `--por-mes`, `--por-lugar` (subfolders by year, month or day-and-place).
 When done, say where "Fotos organizadas" is and that the originals were not touched.
+If the person prefers not to copy anything, offer the catalog instead (section below).
 
-## Showing the view (fallback chain)
+## The catalog (the map, instead of moving files)
+
+Some people prefer the map to the copy. `catalogo` writes one file, `organizar-fotos/catalogo.json`,
+describing the whole collection without touching anything:
+
+```bash
+$PY pipeline.py catalogo "FOLDER_OR_ZIP"
+```
+
+One entry per photo and video: where the file is (`arquivo`, relative to `base`), where it would
+go (`pasta`, the same plan `aplicar` copies), who decided the label (`origem_do_rotulo`), and the
+metadata (date, city, country, camera, size, GPS, day-and-place group, duplicates, thumbnail
+path). Schema `brisar-catalogo/1`. It is derived data: refreshed together with `visao.json`, and
+can be regenerated at any time.
+
+Hand the file to the person (one small JSON, ~0.1 MB per hundred photos). They can give it to
+their own AI (ChatGPT, Claude) and reason about the collection with no file moved. If the person
+only wants the map, stop here: skip the copy step entirely.
 
 After `treinar`, `avaliar` or `aplicar --simular`, show the user the organization as a view. Always
 include the text summary, because it is the real result.

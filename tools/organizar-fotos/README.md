@@ -7,7 +7,7 @@ human decides first and the system learns from those decisions, instead of trust
 day one.
 
 Status: working and tested end to end on a scratch copy. Calibrated on 712 labelled photos.
-The local model layer (`scores/`) is ported from the drone and runs offline. Not yet merged to `main`.
+The local model layer (`scores/`) is ported from the drone and runs offline.
 
 ## Why it is built this way
 
@@ -116,10 +116,11 @@ $PY pipeline.py calibrar "PATH/TO/PHOTOS"           # training, leave-one-out sw
 $PY pipeline.py aplicar "PATH/TO/PHOTOS" --simular  # dry run
 $PY pipeline.py aplicar "PATH/TO/PHOTOS"            # copy into "Fotos organizadas"
 $PY pipeline.py visao "PATH/TO/PHOTOS"              # write visao.json for the orbit view
+$PY pipeline.py catalogo "PATH/TO/PHOTOS"           # write catalogo.json, the collection map
 $PY pipeline.py pontuar "PATH/TO/PHOTOS"            # optional: scores.csv (needs the models, see below)
 ```
 
-Regression tests (zip safety, human corrections, release gate). They do not need photos:
+Regression tests (zip safety, human corrections, release gate, catalog export). They do not need photos:
 
 ```bash
 $PY -m pip install -r requirements-dev.txt
@@ -152,6 +153,12 @@ every human decision: which folder, who labels, validation, and the final copy.
 - `scores/` needs two ONNX model files that are not in git (see the Scores section). Without them, `pontuar` stops with the command to copy them from the drone.
 - Face and plate scores are not used by any folder decision yet. They only feed `scores.csv`.
 - Vector search is brute force. Fine for tens of thousands of photos, not for millions.
+- **The catalog is a deliverable, not an internal file.** `catalogo` exports `catalogo.json`
+  (schema `brisar-catalogo/1`): one entry per photo and video with the source path relative to the
+  base folder, the destination folder from the same plan `aplicar` uses, who decided the label, and
+  the metadata (date, city, country, camera, size, GPS, day-and-place group, duplicates,
+  thumbnail path). A single file the person can hand to their own AI to reason about the
+  collection without a single file being moved. It is refreshed together with `visao.json`.
 - Module docstrings and most code comments are still in Portuguese. Identifiers and user-facing
   messages are Portuguese on purpose, since the people using it are Portuguese speakers. Only
   this README and the skill are in English.
